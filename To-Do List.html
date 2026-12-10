@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>To-Do List</title>
+<meta name="claude:search" content="A simple to-do list app. Add tasks, tick them off, delete them, and filter by all, active or completed. Clean minimal look with light and dark themes. Tasks are remembered in the browser. Similar to a basic checklist or task tracker.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f6f5f2;--card:#fff;--text:#1f1f1d;--muted:#8a8982;--line:#e6e4de;--accent:#3b6df0;--accent-text:#fff;--danger:#d64545;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#161615;--card:#212120;--text:#f0efea;--muted:#8f8e87;--line:#33332f;--accent:#6b93ff;--accent-text:#0f1530;--danger:#ff6b6b}}
+:root[data-theme="dark"]{--bg:#161615;--card:#212120;--text:#f0efea;--muted:#8f8e87;--line:#33332f;--accent:#6b93ff;--accent-text:#0f1530;--danger:#ff6b6b}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh;display:flex;justify-content:center;padding:32px 16px}
+.app{width:100%;max-width:520px}
+h1{font-size:1.8rem;margin:0 0 4px;letter-spacing:-.02em}
+.sub{color:var(--muted);margin:0 0 20px;font-size:.95rem}
+.add{display:flex;gap:8px;margin-bottom:16px}
+input[type=text]{flex:1;min-width:0;padding:12px 14px;font-size:1rem;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--text)}
+input[type=text]:focus{outline:2px solid var(--accent);outline-offset:1px}
+button{font:inherit;cursor:pointer;border:none;border-radius:10px}
+.add button{padding:0 18px;background:var(--accent);color:var(--accent-text);font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+ul{list-style:none;margin:0;padding:0}
+li{display:flex;align-items:center;gap:12px;padding:12px 14px;border-bottom:1px solid var(--line)}
+li:last-child{border-bottom:none}
+li input{width:20px;height:20px;accent-color:var(--accent);cursor:pointer;flex-shrink:0}
+li span{flex:1;word-break:break-word}
+li.done span{text-decoration:line-through;color:var(--muted)}
+li .del{background:none;color:var(--muted);font-size:1.2rem;padding:2px 8px;border-radius:6px}
+li .del:hover{color:var(--danger)}
+.empty{padding:28px;text-align:center;color:var(--muted)}
+.bar{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-top:1px solid var(--line);font-size:.85rem;color:var(--muted);gap:8px;flex-wrap:wrap}
+.filters{display:flex;gap:4px}
+.filters button{background:none;color:var(--muted);padding:4px 10px;font-size:.85rem}
+.filters button.on{background:var(--bg);color:var(--text);font-weight:600}
+.clear{background:none;color:var(--muted);font-size:.85rem;padding:4px 6px}
+.clear:hover{color:var(--danger)}
+</style>
+</head>
+<body>
+<div class="app">
+  <h1>To-Do List</h1>
+  <p class="sub" id="sub"></p>
+  <div class="add">
+    <input type="text" id="in" placeholder="What needs doing?" maxlength="200" autocomplete="off">
+    <button id="addBtn">Add</button>
+  </div>
+  <div class="card">
+    <ul id="list"></ul>
+    <div class="bar">
+      <div class="filters" id="filters">
+        <button data-f="all" class="on">All</button>
+        <button data-f="active">Active</button>
+        <button data-f="done">Done</button>
+      </div>
+      <button class="clear" id="clear">Clear completed</button>
+    </div>
+  </div>
+</div>
+<script>
+let todos=[],filter="all";
+try{todos=JSON.parse(localStorage.getItem("todos")||"[]")||[]}catch(e){todos=[]}
+const save=()=>{try{localStorage.setItem("todos",JSON.stringify(todos))}catch(e){}};
+const $=id=>document.getElementById(id);
+function render(){
+  const list=$("list");list.innerHTML="";
+  const shown=todos.filter(t=>filter==="all"||(filter==="done"?t.done:!t.done));
+  if(!shown.length){const d=document.createElement("div");d.className="empty";d.textContent=todos.length?"Nothing here.":"No tasks yet. Add your first one above.";list.appendChild(d)}
+  shown.forEach(t=>{
+    const li=document.createElement("li");if(t.done)li.className="done";
+    const cb=document.createElement("input");cb.type="checkbox";cb.checked=t.done;
+    cb.onchange=()=>{t.done=cb.checked;save();render()};
+    const s=document.createElement("span");s.textContent=t.text;
+    const x=document.createElement("button");x.className="del";x.textContent="×";x.setAttribute("aria-label","Delete task");
+    x.onclick=()=>{todos=todos.filter(o=>o!==t);save();render()};
+    li.append(cb,s,x);list.appendChild(li);
+  });
+  const left=todos.filter(t=>!t.done).length;
+  $("sub").textContent=left+(left===1?" task":" tasks")+" left";
+  document.querySelectorAll("#filters button").forEach(b=>b.classList.toggle("on",b.dataset.f===filter));
+}
+function add(){
+  const v=$("in").value.trim();if(!v)return;
+  todos.unshift({text:v,done:false});$("in").value="";save();render();$("in").focus();
+}
+$("addBtn").onclick=add;
+$("in").addEventListener("keydown",e=>{if(e.key==="Enter")add()});
+$("clear").onclick=()=>{todos=todos.filter(t=>!t.done);save();render()};
+$("filters").onclick=e=>{const f=e.target.dataset.f;if(f){filter=f;render()}};
+render();
+</script>
+</body>
+</html>
